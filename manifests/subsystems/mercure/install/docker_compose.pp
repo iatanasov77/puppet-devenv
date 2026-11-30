@@ -48,6 +48,7 @@ class vs_devenv::subsystems::mercure::install::docker_compose (
         require         => [
             Class['vs_devenv::subsystems::docker'],
             Class['vs_devenv::subsystems::app_monitoring'],
+            Class['vs_core::app_monitoring::external_resources'],
             File['mercure_docker_compose'],
         ],
     }
