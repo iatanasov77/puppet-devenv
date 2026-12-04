@@ -140,24 +140,6 @@ class vs_devenv (
         subsystems  => $subsystems,
         hostIp      => "${hostIp}",
     }
-    -> class { '::vs_devenv::vhosts':
-        hostIp              => "${hostIp}",
-        installedProjects   => $installedProjects,
-        mkCert              => $mkCert,
-        useMkCert           => $useMkCert,
-        sslModule			=> ( 'ssl' in $apacheModules ),
-        dotnetCore          => ( ( 'dotnet' in $subsystems ) and $subsystems['dotnet']['enabled'] ),
-        tomcat				=> ( $subsystems['tomcat']['enabled'] ),
-        python				=> ( ( 'wsgi' in $apacheModules ) and $subsystems['python']['enabled'] ),
-        ruby				=> ( ( 'passenger' in $apacheModules ) and $subsystems['ruby']['enabled'] ),
-        require     		=> Class['vs_lamp::install_mod_php'],
-    }
-    -> class { '::vs_devenv::vhost_gui':
-        hostIp      => "${hostIp}",
-        defaultHost => "${defaultHost}",
-        guiRoot     => "${guiRoot}",
-        require     => Class['vs_lamp::install_mod_php'],
-    }
     
 	if ( $ansibleConfig['enabled'] ) {
 	    class { '::vs_devenv::ansible':
@@ -176,6 +158,47 @@ class vs_devenv (
 		ensure  => file,
 		content => stdlib::to_json_pretty( $subsystems ),
 	}
+    
+    exec { "Update_Package_CA_Certificates":
+        command => "/bin/dnf -d 0 -e 1 -y update ca-certificates"
+    }
+    
+    class { '::vs_devenv::vhosts':
+        hostIp              => "${hostIp}",
+        installedProjects   => $installedProjects,
+        mkCert              => $mkCert,
+        useMkCert           => $useMkCert,
+        sslModule           => ( 'ssl' in $apacheModules ),
+        dotnetCore          => ( ( 'dotnet' in $subsystems ) and $subsystems['dotnet']['enabled'] ),
+        tomcat              => ( $subsystems['tomcat']['enabled'] ),
+        python              => ( ( 'wsgi' in $apacheModules ) and $subsystems['python']['enabled'] ),
+        ruby                => ( ( 'passenger' in $apacheModules ) and $subsystems['ruby']['enabled'] ),
+        
+        require             => [
+            Class['vs_lamp::install_mod_php'],
+            Exec['Update_Package_CA_Certificates']
+        ],
+    }
+    
+    class { '::vs_devenv::vhost_gui':
+        hostIp      => "${hostIp}",
+        defaultHost => "${defaultHost}",
+        guiRoot     => "${guiRoot}",
+        sslModule   => ( 'ssl' in $apacheModules ),
+        
+        require     => [
+            Class['vs_lamp::install_mod_php'],
+            Exec['Update_Package_CA_Certificates']
+        ],
+    }
+    
+    exec { "Apply_CA_Trust":
+        command => "/usr/bin/update-ca-trust extract",
+        require => [
+            Class['vs_devenv::vhost_gui'],
+            Class['vs_devenv::vhosts'],
+        ],
+    }
     
     ######################################################################
     # Apply Final Fixes if Needed

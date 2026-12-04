@@ -2,6 +2,7 @@ class vs_devenv::vhost_gui (
     String $hostIp = '0.0.0.0',
     String $defaultHost,
     String $guiRoot,
+    Boolean $sslModule = false,
 ) {
 
     ##################################################
@@ -32,6 +33,9 @@ class vs_devenv::vhost_gui (
                 'Require'           => 'all granted',
             }
         ],
+        
+        ssl             => $sslModule,
+        sslHost         => $defaultHost,
     }
     
     vs_lamp::apache_vhost{ "admin.${defaultHost}":
