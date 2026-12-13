@@ -9,5 +9,14 @@ class vs_devenv::subsystems::app_monitoring (
             
             require         => Class['vs_devenv::vhosts'],
         }
+        
+        if $config['kafka']['enabled'] {
+            $config['kafka']['nodes'].each |String $node| {
+                vs_devenv::system_host{ "${node}":
+                    hostIp      => $facts['host_ip'],
+                    hostName    => "${node}",
+                }
+            }
+        }
     }
 }
