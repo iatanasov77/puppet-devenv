@@ -234,4 +234,15 @@ class vs_devenv (
     		]
     	}
     }
+    
+    ####################################
+    # Monitoring Sript to Check Exists
+    ####################################
+    File { 'monitoring.sh':
+        path    => "/usr/local/bin/monitoring.sh",
+        owner   => root,
+        group   => root,
+        mode    => '0777',
+        content => template( 'vs_devenv/monitoring.sh.erb' ),
+    }
 }
