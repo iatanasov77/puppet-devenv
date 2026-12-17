@@ -1,0 +1,20 @@
+#!/bin/bash
+
+if [ "$(docker ps -a -q -f name=grafana)" ]; then
+    case $1 in
+      start)
+        /usr/bin/docker container start prometheus grafana
+        ;;
+    
+      stop)
+        /usr/bin/docker container stop grafana prometheus
+        
+        # Wait Containers to Stop
+        /usr/bin/docker container wait grafana prometheus
+        ;;
+    
+      *)
+        echo "unknown"
+        ;;
+    esac
+fi
